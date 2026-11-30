@@ -1,7 +1,21 @@
+# Virtual environment
 .venv/
+
+# Python cache
 __pycache__/
 *.pyc
+
+# Neural network models
+models/*.onnx
+
+# Local data and databases
 data/
 *.db
 *.sqlite3
+
+# Environment variables
 .env
+
+# IDE settings
+.vscode/
+.idea/

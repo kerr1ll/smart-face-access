@@ -64,3 +64,32 @@ Press Q to exit.
 ## Project status
 
 Under development.
+
+
+## Stage 2 — Face Recognition
+
+### Implemented features
+- Real-time face detection using YuNet.
+- Facial landmark detection.
+- Face alignment using SFace.
+- Extraction of 128-dimensional face embeddings.
+- Face comparison using cosine similarity.
+- Threshold-based face verification.
+
+### Controls
+- S — Save reference face.
+- Q — Exit application.
+
+### Run face recognition
+python recognition.py
+
+### Preliminary testing
+- Average cosine similarity: 0.783
+- Maximum similarity: 0.95
+- Minimum similarity: 0.60
+- Recognition threshold: 0.5
+- Successful genuine comparisons: 7/7
+- False Rejection Rate: 0% (7 tests)
+- False Acceptance Rate: not evaluated
+
+The recognition threshold is experimental.

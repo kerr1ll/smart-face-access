@@ -1,6 +1,7 @@
 import cv2
 from pathlib import Path
-from vector_math import cosine_simularity
+from vector_math import cosine_similarity
+from database import init_db, add_face, load_faces, delete_face
 
 BASE_DIR = Path(__file__).resolve().parent
 MODELS_DIR = BASE_DIR / "models"
@@ -41,16 +42,18 @@ def get_embedding(face, recognizer):
     return recognizer.feature(face).flatten()
 
 
-def compare_faces(reference_embedding, current_embedding):
-    similarity = cosine_simularity(reference_embedding, current_embedding)
-    if similarity >= THRESHOLD:
-        status = "Match"
-        color = (0, 255, 0)
-    else:
-        status = "No match"
-        color = (0, 0, 255)
-    return similarity, status, color
+def recognize_face(current_embedding, known_faces):
+    best_name = "UNKNOWN"
+    best_similarity = -1.0
 
+    for name, embedding in known_faces:
+        similarity = cosine_similarity(embedding, current_embedding)
+        if similarity > best_similarity:
+            best_similarity = similarity
+            best_name = name
+    if best_similarity < THRESHOLD:
+        best_name = "UNKNOWN"
+    return best_name, best_similarity
 
 def main():
     detector = load_yunet()
@@ -60,7 +63,10 @@ def main():
         camera.release()
         raise RuntimeError("Could not open camera.")
 
-    reference_embedding = None
+    init_db()
+    known_faces = load_faces()
+    print(f"Loaded {len(known_faces)}")
+
     try:
         while True:
             ret, frame = camera.read()
@@ -72,12 +78,15 @@ def main():
             if faces is not None and len(faces) == 1:
                 aligned_face = align_face(frame, faces[0], recognizer)
                 current_embedding = get_embedding(aligned_face, recognizer)
-                if reference_embedding is not None:
-                    similarity, status, color = compare_faces(
-                        reference_embedding, current_embedding
-                    )
+                if known_faces:
+                    name, similarity = recognize_face(current_embedding, known_faces)
+                    if name != "UNKNOWN":
+                        color = (0, 255, 0)
+                    else:
+                        color = (0, 0, 255)
+
                     cv2.putText(
-                        frame, f"{status}: {similarity:.3f}", (10, 30),
+                        frame, f"{name}: {similarity:.3f}", (10, 30),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2
                     )
 
@@ -90,11 +99,22 @@ def main():
                 break
             if key in (ord("s"), ord("S")):
                 if current_embedding is not None:
-                    reference_embedding = current_embedding.copy()
-                    print("Reference Face Saved")
+                    name = input("ENTER NAME: ").strip()
+                    if name and name != "UNKNOWN":
+                        add_face(name, current_embedding)
+                        known_faces = load_faces()
+                        print(f"Added {name} to database.")
+                    else:
+                        print("Invalid name.")
+                else:
+                    print("Exactly one face must be detected to save.")
     finally:
         camera.release()
         cv2.destroyAllWindows()
+
+
+
+
 
 
 if __name__ == "__main__":

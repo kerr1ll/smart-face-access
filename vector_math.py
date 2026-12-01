@@ -5,7 +5,7 @@ def euclidean_distance(a, b):
 
     return np.linalg.norm(a-b)
 
-def cosine_simularity(a, b):
+def cosine_similarity(a, b):
     dot_product = np.dot(a, b)
 
     norm_a = np.linalg.norm(a)
